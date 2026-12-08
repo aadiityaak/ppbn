@@ -358,19 +358,13 @@ export default function AppShell({ title, eyebrow = 'National Disaster Command',
 function Brand() {
     return (
         <Link href="/" className="flex items-center gap-3 border-b border-line/70 px-5 py-5">
-            <span className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-ember/30 bg-gradient-to-br from-ember/25 to-ember/5">
-                <svg
-                    viewBox="0 0 24 24"
-                    className="h-6 w-6 text-ember"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                >
-                    <path d="M3 19h18L14 6l-3.2 5.4L8.6 8.2 3 19Z" strokeLinejoin="round" />
-                    <circle cx="17.5" cy="5.5" r="1.6" fill="currentColor" stroke="none" />
-                </svg>
-                <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-panel bg-alert" />
-            </span>
+            <img
+                src="/bnpb.png"
+                alt="Badan Nasional Penanggulangan Bencana"
+                className="h-10 w-10 shrink-0 object-contain"
+                width={40}
+                height={40}
+            />
             <span className="min-w-0">
                 <span className="block text-[13px] leading-tight font-semibold tracking-tight text-ice">
                     Pemetaan Bencana

@@ -34,19 +34,13 @@ export default function Login() {
 
                     <div className="panel relative overflow-hidden border-line/70 bg-panel/85 p-7 shadow-[0_40px_120px_-48px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:p-8">
                         <div className="flex items-center gap-3">
-                            <span className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-ember/30 bg-gradient-to-br from-ember/25 to-ember/5">
-                                <svg
-                                    viewBox="0 0 24 24"
-                                    className="h-5 w-5 text-ember"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="1.6"
-                                >
-                                    <path d="M3 19h18L14 6l-3.2 5.4L8.6 8.2 3 19Z" strokeLinejoin="round" />
-                                    <circle cx="17.5" cy="5.5" r="1.6" fill="currentColor" stroke="none" />
-                                </svg>
-                                <span className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-panel bg-alert" />
-                            </span>
+                            <img
+                                src="/bnpb.png"
+                                alt="Badan Nasional Penanggulangan Bencana"
+                                className="h-10 w-10 shrink-0 object-contain"
+                                width={40}
+                                height={40}
+                            />
                             <div>
                                 <p className="text-sm font-semibold tracking-tight text-ice">Pemetaan Bencana</p>
                                 <p className="eyebrow text-[9px] text-ember/80">Nasional · Indonesia</p>
