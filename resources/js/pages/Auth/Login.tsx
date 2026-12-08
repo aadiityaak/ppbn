@@ -19,7 +19,7 @@ export default function Login() {
 
             <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-12 sm:px-6">
                 {/* Globe reads as a scene behind the card: pinned bottom-right, nudged past the edge like a crop. */}
-                <div className="absolute right-0 bottom-0 translate-x-[18%] translate-y-[22%]" aria-hidden>
+                <div className="absolute right-0 bottom-0 translate-x-[12%] translate-y-[20%]" aria-hidden>
                     <Globe className="opacity-90" />
                 </div>
                 {/* Fixed vertical fade keeps the card legible over the globe without dimming the dots themselves. */}

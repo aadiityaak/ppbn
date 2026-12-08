@@ -124,7 +124,7 @@ function drawGlobe(canvas: HTMLCanvasElement, spin: number, time: number, light:
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, size, size);
 
-    const scale: Scale = { radius: size * 0.42, centerX: size / 2, centerY: size / 2 };
+    const scale: Scale = { radius: size * 0.5, centerX: size / 2, centerY: size / 2 };
     const tone = light ? [16, 61, 92] : [125, 211, 252];
     const rgba = (rgb: number[], alpha: number) => `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`;
 
@@ -321,7 +321,7 @@ export default function Globe({ className = '' }: { className?: string }) {
         <canvas
             ref={canvas}
             aria-hidden
-            className={`pointer-events-none h-[min(75vmin,720px)] w-[min(75vmin,720px)] ${className}`}
+            className={`pointer-events-none h-[min(88vw,420px)] w-[min(88vw,420px)] md:h-[min(75vmax,1100px)] md:w-[min(75vmax,1100px)] ${className}`}
         />
     );
 }
