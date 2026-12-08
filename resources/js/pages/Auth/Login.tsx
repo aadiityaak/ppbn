@@ -18,10 +18,12 @@ export default function Login() {
             <Head title="Masuk — Pemetaan Penanggulangan Bencana Nasional" />
 
             <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-12 sm:px-6">
-                <div className="absolute inset-0 grid place-items-center" aria-hidden>
-                    <Globe className="opacity-80" />
+                {/* Globe reads as a scene behind the card: pinned bottom-right, nudged past the edge like a crop. */}
+                <div className="absolute right-0 bottom-0 translate-x-[18%] translate-y-[22%]" aria-hidden>
+                    <Globe className="opacity-90" />
                 </div>
-                <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_34%,var(--color-abyss)_88%)]" />
+                {/* Fixed vertical fade keeps the card legible over the globe without dimming the dots themselves. */}
+                <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,var(--color-abyss)_28%,color-mix(in_oklab,var(--color-abyss)_55%,transparent)_62%,transparent_100%)]" />
 
                 <header className="absolute inset-x-0 top-0 flex items-center justify-end px-5 py-5 sm:px-8">
                     <ThemeToggle />

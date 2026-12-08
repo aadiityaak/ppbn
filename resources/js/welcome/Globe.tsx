@@ -59,6 +59,33 @@ const POINTS = landPoints();
 const MERIDIANS = Array.from({ length: 12 }, (_, index) => (index * Math.PI) / 6);
 const PARALLELS = [-60, -45, -30, -15, 0, 15, 30, 45, 60];
 const TILT = -0.32;
+/**
+ * Alert markers: real hazard sites world-wide, each drifting in a small circle so it visibly moves. Sites are spread
+ * across longitudes on purpose, so several dots stay on the front hemisphere at every rotation angle.
+ */
+const MARKERS: { lat: number; lon: number; drift: number; seconds: number; offset: number }[] = [
+    { lat: -8.11, lon: 112.92, drift: 11, seconds: 11, offset: 0.0 }, // Semeru
+    { lat: -7.54, lon: 110.45, drift: 9, seconds: 13, offset: 0.37 }, // Merapi
+    { lat: 2.78, lon: 125.41, drift: 12, seconds: 9, offset: 0.62 }, // Karangetang
+    { lat: -8.34, lon: 123.25, drift: 8, seconds: 12, offset: 0.18 }, // Lewotobi
+    { lat: -6.2, lon: 106.85, drift: 13, seconds: 10, offset: 0.81 }, // Jakarta
+    { lat: -8.25, lon: 116.36, drift: 10, seconds: 14, offset: 0.45 }, // Rinjani
+    { lat: 35.36, lon: 138.73, drift: 10, seconds: 12, offset: 0.71 }, // Fuji
+    { lat: -39.42, lon: 175.82, drift: 12, seconds: 15, offset: 0.24 }, // Ruapehu
+    { lat: -39.42, lon: -71.93, drift: 11, seconds: 10, offset: 0.9 }, // Villarrica
+    { lat: 37.75, lon: 14.99, drift: 9, seconds: 13, offset: 0.53 }, // Etna
+    { lat: 19.42, lon: -155.29, drift: 10, seconds: 11, offset: 0.08 }, // Kilauea
+    { lat: -0.68, lon: 36.43, drift: 12, seconds: 14, offset: 0.66 }, // Kenya
+    { lat: 56.06, lon: -160.64, drift: 11, seconds: 9, offset: 0.31 }, // Alaska
+    { lat: -16.09, lon: -68.13, drift: 10, seconds: 12, offset: 0.77 }, // Illimani
+];
+
+/** Slow circular drift around the site, in degrees. */
+function markerSpot(marker: (typeof MARKERS)[number], time: number): [number, number] {
+    const angle = (time / marker.seconds + marker.offset) * Math.PI * 2;
+
+    return [marker.lat + Math.sin(angle) * marker.drift, marker.lon + Math.cos(angle) * marker.drift * 1.3];
+}
 
 interface Scale {
     radius: number;
@@ -78,7 +105,7 @@ function project(x: number, y: number, z: number, spin: number, scale: Scale): [
     return [scale.centerX + x1 * scale.radius, scale.centerY - y2 * scale.radius, z2];
 }
 
-function drawGlobe(canvas: HTMLCanvasElement, spin: number, light: boolean): void {
+function drawGlobe(canvas: HTMLCanvasElement, spin: number, time: number, light: boolean): void {
     const box = canvas.getBoundingClientRect();
     const size = Math.min(box.width, box.height);
 
@@ -207,6 +234,48 @@ function drawGlobe(canvas: HTMLCanvasElement, spin: number, light: boolean): voi
     ctx.beginPath();
     ctx.arc(scale.centerX, scale.centerY, scale.radius, 0, Math.PI * 2);
     ctx.stroke();
+
+    // Live alerts: opaque red cores with a contrast ring and pulsing halo, so they read over pale land dots.
+    const dot = Math.max(2.6, size * 0.0072);
+    const core = light ? [185, 28, 28] : [248, 113, 113];
+    const ring = light ? [255, 255, 255] : [69, 10, 10];
+
+    MARKERS.forEach((marker) => {
+        const [lat, lon] = markerSpot(marker, time);
+        const phi = (lat * Math.PI) / 180;
+        const lambda = (lon * Math.PI) / 180;
+        const [x, y, depth] = project(
+            Math.cos(phi) * Math.sin(lambda),
+            Math.sin(phi),
+            Math.cos(phi) * Math.cos(lambda),
+            spin,
+            scale,
+        );
+
+        if (depth <= 0.04) return;
+
+        const fade = Math.min(1, (depth - 0.04) / 0.2);
+        const pulse = 0.5 + 0.5 * Math.sin(time * 2.6 + marker.offset * 6.28);
+        const halo = dot * 3 * (1 + pulse * 0.55);
+        const glow = ctx.createRadialGradient(x, y, 0, x, y, halo);
+        glow.addColorStop(0, `rgba(${core.join(',')}, ${0.42 * fade})`);
+        glow.addColorStop(0.45, `rgba(${core.join(',')}, ${0.16 * fade})`);
+        glow.addColorStop(1, `rgba(${core.join(',')}, 0)`);
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(x, y, halo, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(${ring.join(',')}, ${0.85 * fade})`;
+        ctx.beginPath();
+        ctx.arc(x, y, dot * 1.7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(${core.join(',')}, ${fade})`;
+        ctx.beginPath();
+        ctx.arc(x, y, dot, 0, Math.PI * 2);
+        ctx.fill();
+    });
 }
 
 export default function Globe({ className = '' }: { className?: string }) {
@@ -218,8 +287,10 @@ export default function Globe({ className = '' }: { className?: string }) {
         const element = canvas.current;
         if (!element) return;
 
+        const start = performance.now();
+
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            drawGlobe(element, 0.4, light);
+            drawGlobe(element, 0.4, 0, light);
 
             return;
         }
@@ -231,11 +302,11 @@ export default function Globe({ className = '' }: { className?: string }) {
         const tick = (now: number) => {
             spin += ((now - last) / 1000) * 0.085;
             last = now;
-            drawGlobe(element, spin, light);
+            drawGlobe(element, spin, (now - start) / 1000, light);
             frame = requestAnimationFrame(tick);
         };
 
-        const resize = () => drawGlobe(element, spin, light);
+        const resize = () => drawGlobe(element, spin, (performance.now() - start) / 1000, light);
 
         frame = requestAnimationFrame(tick);
         window.addEventListener('resize', resize);
@@ -250,7 +321,7 @@ export default function Globe({ className = '' }: { className?: string }) {
         <canvas
             ref={canvas}
             aria-hidden
-            className={`pointer-events-none h-[min(130vmin,1080px)] w-[min(130vmin,1080px)] ${className}`}
+            className={`pointer-events-none h-[min(75vmin,720px)] w-[min(75vmin,720px)] ${className}`}
         />
     );
 }
