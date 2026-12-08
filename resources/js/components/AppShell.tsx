@@ -165,9 +165,6 @@ export default function AppShell({ title, eyebrow = 'National Disaster Command',
                                 <span className="live-dot" />
                                 <span className="text-[11px] font-semibold tracking-wide text-ice">SISTEM AKTIF</span>
                             </div>
-                            <p className="mt-1.5 text-[10px] leading-relaxed text-mist">
-                                Feed BMKG &amp; PetaBencana tersinkron tiap 15 menit.
-                            </p>
                             <div className="mt-2.5 flex items-center justify-between border-t border-line/60 pt-2 text-[10px] text-mist/80">
                                 <span className="data">risk-engine-v1.2</span>
                                 <span>WIB {clockLabel}</span>
