@@ -423,11 +423,11 @@ function drawGlobe(canvas: HTMLCanvasElement, spin: number, time: number, light:
     ctx.stroke();
 
     // Live alerts: every dot rides a land route between two real hazard sites, hopping from one painted grid dot to
-    // the next, so it is never seen between dots. Size tracks the grid dot radius for the same reason — a marker much
-    // larger than the dots it rides reads as a floating blob, not as a lit cell of the globe.
-    const dot = radius * 1.2;
+    // the next, so it is never seen between dots. A dark ring wide enough to cover the neighbouring dots would carve a
+    // hole in the grid and read as a floating blob again, so the marker is just a lit dot: same footprint as its
+    // neighbours, a soft halo kept below the dot spacing so the lattice around it stays visible.
+    const dot = radius * 1.35;
     const core = light ? [185, 28, 28] : [248, 113, 113];
-    const ring = light ? [255, 255, 255] : [69, 10, 10];
 
     ROUTES.forEach((alertRoute) => {
         const samples = alertRoute.points.map((point) => {
@@ -468,19 +468,14 @@ function drawGlobe(canvas: HTMLCanvasElement, spin: number, time: number, light:
 
         const fade = Math.min(1, (depth - 0.04) / 0.2);
         const pulse = 0.5 + 0.5 * Math.sin(time * 2.6 + alertRoute.offset * 6.28);
-        const halo = dot * 2.2 * (1 + pulse * 0.4);
+        const halo = dot * 1.75 * (1 + pulse * 0.3);
         const glow = ctx.createRadialGradient(x, y, 0, x, y, halo);
-        glow.addColorStop(0, `rgba(${core.join(',')}, ${0.4 * fade})`);
-        glow.addColorStop(0.5, `rgba(${core.join(',')}, ${0.14 * fade})`);
+        glow.addColorStop(0, `rgba(${core.join(',')}, ${0.34 * fade})`);
+        glow.addColorStop(0.55, `rgba(${core.join(',')}, ${0.1 * fade})`);
         glow.addColorStop(1, `rgba(${core.join(',')}, 0)`);
         ctx.fillStyle = glow;
         ctx.beginPath();
         ctx.arc(x, y, halo, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = `rgba(${ring.join(',')}, ${0.8 * fade})`;
-        ctx.beginPath();
-        ctx.arc(x, y, dot * 1.45, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = `rgba(${core.join(',')}, ${fade})`;
