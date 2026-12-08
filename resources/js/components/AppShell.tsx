@@ -170,10 +170,6 @@ export default function AppShell({ title, eyebrow = 'National Disaster Command',
                                 <span>WIB {clockLabel}</span>
                             </div>
                         </div>
-                        <p className="mt-3 px-1 text-[10px] leading-relaxed text-mist/60">
-                            Data demonstrasi bencana historis. Keputusan operasional tetap mengacu pada BMKG, BNPB, dan
-                            PVMBG.
-                        </p>
                     </div>
                 </aside>
 
