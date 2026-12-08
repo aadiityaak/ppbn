@@ -425,7 +425,7 @@ function drawGlobe(canvas: HTMLCanvasElement, spin: number, time: number, light:
     // Live alerts: every dot rides a land route between two real hazard sites, hopping from one painted grid dot to
     // the next, so it is never seen between dots. Size tracks the grid dot radius for the same reason — a marker much
     // larger than the dots it rides reads as a floating blob, not as a lit cell of the globe.
-    const dot = radius * 1.7;
+    const dot = radius * 1.2;
     const core = light ? [185, 28, 28] : [248, 113, 113];
     const ring = light ? [255, 255, 255] : [69, 10, 10];
 
@@ -480,7 +480,7 @@ function drawGlobe(canvas: HTMLCanvasElement, spin: number, time: number, light:
 
         ctx.fillStyle = `rgba(${ring.join(',')}, ${0.8 * fade})`;
         ctx.beginPath();
-        ctx.arc(x, y, dot * 1.28, 0, Math.PI * 2);
+        ctx.arc(x, y, dot * 1.45, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = `rgba(${core.join(',')}, ${fade})`;
