@@ -19,6 +19,7 @@ const STEP = 1.4;
 const LAND_BYTES = atob(LAND_MASK);
 
 type Point = { x: number; y: number; z: number };
+type Vector = [number, number, number];
 
 function isLand(lat: number, lon: number): boolean {
     // The raster is packed south row first (bit 0 is 90°S), so the row index counts up from the pole.
@@ -56,35 +57,221 @@ function landPoints(): Point[] {
 
 const POINTS = landPoints();
 
+/** Every land dot actually drawn, with the lat/lon it was sampled at. Routes ride these, never raster cell centres. */
+const GRID = POINTS.map((point): { vec: Vector; lat: number; lon: number } => ({
+    vec: [point.x, point.y, point.z],
+    lat: (Math.asin(point.y) * 180) / Math.PI,
+    lon: (Math.atan2(point.x, point.z) * 180) / Math.PI,
+}));
+
+const GRID_CELL = 2;
+const GRID_BUCKETS = new Map<number, number[]>();
+
+function bucketKey(latCell: number, lonCell: number): number {
+    return (latCell + 45) * 256 + (lonCell + 90);
+}
+
+GRID.forEach((dot, index) => {
+    const key = bucketKey(Math.floor(dot.lat / GRID_CELL), Math.floor(dot.lon / GRID_CELL));
+    const bucket = GRID_BUCKETS.get(key);
+
+    if (bucket) bucket.push(index);
+    else GRID_BUCKETS.set(key, [index]);
+});
+
+/** Angle between two surface vectors, in radians. */
+function angle(a: Vector, b: Vector): number {
+    return Math.acos(Math.min(1, Math.max(-1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
+}
+
+/**
+ * The dot grid is not contiguous at every resolution — dots sit 1.4° apart at the equator and every consecutive pair
+ * is drawn, so a route is a walk over neighbouring dots. `LINK_DEG` is the longest hop allowed between two dots.
+ */
+const LINK_DEG = 2.2;
+/** Dots in 2° buckets, but a link may reach into the next bucket over. */
+const LINK_CELLS = Math.ceil(LINK_DEG / GRID_CELL);
+const NEIGHBOURS: number[][] = GRID.map(() => []);
+
+GRID.forEach((dot, index) => {
+    const latCell = Math.floor(dot.lat / GRID_CELL);
+    const lonCell = Math.floor(dot.lon / GRID_CELL);
+    const limit = (LINK_DEG * Math.PI) / 180;
+
+    for (let dLat = -LINK_CELLS; dLat <= LINK_CELLS; dLat += 1) {
+        for (let dLon = -LINK_CELLS; dLon <= LINK_CELLS; dLon += 1) {
+            const bucket = GRID_BUCKETS.get(bucketKey(latCell + dLat, lonCell + dLon));
+
+            if (!bucket) continue;
+
+            for (const other of bucket) {
+                if (other <= index) continue;
+                if (angle(dot.vec, GRID[other].vec) > limit) continue;
+
+                NEIGHBOURS[index].push(other);
+                NEIGHBOURS[other].push(index);
+            }
+        }
+    }
+});
+
 const MERIDIANS = Array.from({ length: 12 }, (_, index) => (index * Math.PI) / 6);
 const PARALLELS = [-60, -45, -30, -15, 0, 15, 30, 45, 60];
 const TILT = -0.32;
 /**
- * Alert markers: real hazard sites world-wide, each drifting in a small circle so it visibly moves. Sites are spread
- * across longitudes on purpose, so several dots stay on the front hemisphere at every rotation angle.
+ * Alert dots: each one travels between two real hazard sites on the same landmass, following the land raster, so a
+ * dot only ever sits on a cell the globe already paints. Pairs are regional on purpose — a dot that hops an ocean
+ * reads as floating, which is exactly what we do not want.
  */
-const MARKERS: { lat: number; lon: number; drift: number; seconds: number; offset: number }[] = [
-    { lat: -8.11, lon: 112.92, drift: 11, seconds: 11, offset: 0.0 }, // Semeru
-    { lat: -7.54, lon: 110.45, drift: 9, seconds: 13, offset: 0.37 }, // Merapi
-    { lat: 2.78, lon: 125.41, drift: 12, seconds: 9, offset: 0.62 }, // Karangetang
-    { lat: -8.34, lon: 123.25, drift: 8, seconds: 12, offset: 0.18 }, // Lewotobi
-    { lat: -6.2, lon: 106.85, drift: 13, seconds: 10, offset: 0.81 }, // Jakarta
-    { lat: -8.25, lon: 116.36, drift: 10, seconds: 14, offset: 0.45 }, // Rinjani
-    { lat: 35.36, lon: 138.73, drift: 10, seconds: 12, offset: 0.71 }, // Fuji
-    { lat: -39.42, lon: 175.82, drift: 12, seconds: 15, offset: 0.24 }, // Ruapehu
-    { lat: -39.42, lon: -71.93, drift: 11, seconds: 10, offset: 0.9 }, // Villarrica
-    { lat: 37.75, lon: 14.99, drift: 9, seconds: 13, offset: 0.53 }, // Etna
-    { lat: 19.42, lon: -155.29, drift: 10, seconds: 11, offset: 0.08 }, // Kilauea
-    { lat: -0.68, lon: 36.43, drift: 12, seconds: 14, offset: 0.66 }, // Kenya
-    { lat: 56.06, lon: -160.64, drift: 11, seconds: 9, offset: 0.31 }, // Alaska
-    { lat: -16.09, lon: -68.13, drift: 10, seconds: 12, offset: 0.77 }, // Illimani
+const SITES = {
+    cotopaxi: [-0.68, -78.44],
+    llullaillaco: [-24.72, -68.53],
+    sabancaya: [-15.79, -71.86],
+    villarrica: [-39.42, -71.93],
+    popo: [19.02, -98.62],
+    rainier: [46.85, -121.76],
+    yellowstone: [44.43, -110.59],
+    changbaishan: [41.99, 128.08],
+    klyuchevskoy: [56.06, 160.64],
+    elbrus: [43.35, 42.44],
+    damavand: [35.95, 52.11],
+    etna: [37.75, 14.99],
+    santorini: [36.4, 25.4],
+    erta_ale: [13.6, 40.66],
+    longonot: [-0.91, 36.45],
+    nyamuragira: [-1.41, 29.2],
+} satisfies Record<string, [number, number]>;
+
+type SiteName = keyof typeof SITES;
+
+const LEGS: { from: SiteName; to: SiteName; seconds: number; offset: number }[] = [
+    { from: 'villarrica', to: 'cotopaxi', seconds: 15, offset: 0 },
+    { from: 'sabancaya', to: 'cotopaxi', seconds: 12, offset: 0.22 },
+    { from: 'llullaillaco', to: 'villarrica', seconds: 12, offset: 0.44 },
+    { from: 'popo', to: 'rainier', seconds: 14, offset: 0.61 },
+    { from: 'rainier', to: 'yellowstone', seconds: 9, offset: 0.77 },
+    { from: 'changbaishan', to: 'klyuchevskoy', seconds: 16, offset: 0.35 },
+    { from: 'elbrus', to: 'damavand', seconds: 10, offset: 0.5 },
+    { from: 'etna', to: 'santorini', seconds: 10, offset: 0.68 },
+    { from: 'erta_ale', to: 'longonot', seconds: 10, offset: 0.12 },
+    { from: 'nyamuragira', to: 'longonot', seconds: 9, offset: 0.85 },
 ];
 
-/** Slow circular drift around the site, in degrees. */
-function markerSpot(marker: (typeof MARKERS)[number], time: number): [number, number] {
-    const angle = (time / marker.seconds + marker.offset) * Math.PI * 2;
+function siteVector([lat, lon]: [number, number]): Vector {
+    const phi = (lat * Math.PI) / 180;
+    const lambda = (lon * Math.PI) / 180;
 
-    return [marker.lat + Math.sin(angle) * marker.drift, marker.lon + Math.cos(angle) * marker.drift * 1.3];
+    return [Math.cos(phi) * Math.sin(lambda), Math.sin(phi), Math.cos(phi) * Math.cos(lambda)];
+}
+
+/** Index of the drawn dot closest to a site, searching outward in 2° buckets. */
+function dotNear([lat, lon]: [number, number]): number | null {
+    const target = siteVector([lat, lon]);
+    let best: number | null = null;
+    let bestDistance = Infinity;
+    const latCell = Math.floor(lat / GRID_CELL);
+    const lonCell = Math.floor(lon / GRID_CELL);
+
+    for (let reach = 0; reach <= 8 && best === null; reach += 1) {
+        for (let dLat = -reach; dLat <= reach; dLat += 1) {
+            for (let dLon = -reach; dLon <= reach; dLon += 1) {
+                if (reach > 0 && Math.abs(dLat) !== reach && Math.abs(dLon) !== reach) continue;
+
+                const bucket = GRID_BUCKETS.get(bucketKey(latCell + dLat, lonCell + dLon));
+
+                if (!bucket) continue;
+
+                for (const index of bucket) {
+                    const distance = angle(target, GRID[index].vec);
+
+                    if (distance < bestDistance) {
+                        bestDistance = distance;
+                        best = index;
+                    }
+                }
+            }
+        }
+    }
+
+    return best;
+}
+
+/**
+ * Shortest chain of drawn dots from one site to another, as unit vectors. A* over the neighbour graph, so every
+ * point the marker visits is a dot the globe already paints — that is what keeps it from reading as detached.
+ */
+function landRoute(from: [number, number], to: [number, number]): Vector[] {
+    const start = dotNear(from);
+    const goal = dotNear(to);
+
+    if (start === null || goal === null) return [];
+
+    const target = GRID[goal].vec;
+    const cameFrom = new Int32Array(GRID.length).fill(-1);
+    const cost = new Float64Array(GRID.length).fill(Infinity);
+    const closed = new Uint8Array(GRID.length);
+    const open: number[] = [start];
+
+    cost[start] = 0;
+
+    while (open.length > 0) {
+        let bestAt = 0;
+
+        for (let index = 1; index < open.length; index += 1) {
+            const score = (node: number) => cost[node] + angle(GRID[node].vec, target);
+
+            if (score(open[index]) < score(open[bestAt])) bestAt = index;
+        }
+
+        const node = open.splice(bestAt, 1)[0];
+
+        if (node === goal) break;
+
+        closed[node] = 1;
+
+        for (const next of NEIGHBOURS[node]) {
+            if (closed[next] === 1) continue;
+
+            const nextCost = cost[node] + angle(GRID[node].vec, GRID[next].vec);
+
+            if (nextCost >= cost[next]) continue;
+
+            cost[next] = nextCost;
+            cameFrom[next] = node;
+
+            if (!open.includes(next)) open.push(next);
+        }
+    }
+
+    if (cameFrom[goal] === -1 && goal !== start) return [];
+
+    const chain: number[] = [];
+
+    for (let node = goal; node !== -1; node = cameFrom[node]) {
+        chain.push(node);
+
+        if (node === start) break;
+    }
+
+    return chain.reverse().map((index) => GRID[index].vec);
+}
+
+const ROUTES = LEGS.map((leg) => ({
+    points: landRoute(SITES[leg.from], SITES[leg.to]),
+    seconds: leg.seconds,
+    offset: leg.offset,
+})).filter((route) => route.points.length > 1);
+
+/**
+ * The dot the leg is standing on right now. Whole indices only: the marker must never be painted between two grid
+ * dots, or it stops reading as one of them and floats again.
+ */
+function routeSpot(route: (typeof ROUTES)[number], time: number): Vector {
+    const phase = (time / route.seconds + route.offset) % 1;
+    const eased = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
+    const index = Math.round(eased * (route.points.length - 1));
+
+    return route.points[index];
 }
 
 interface Scale {
@@ -235,40 +422,65 @@ function drawGlobe(canvas: HTMLCanvasElement, spin: number, time: number, light:
     ctx.arc(scale.centerX, scale.centerY, scale.radius, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Live alerts: opaque red cores with a contrast ring and pulsing halo, so they read over pale land dots.
-    const dot = Math.max(2.6, size * 0.0072);
+    // Live alerts: every dot rides a land route between two real hazard sites, hopping from one painted grid dot to
+    // the next, so it is never seen between dots. Size tracks the grid dot radius for the same reason — a marker much
+    // larger than the dots it rides reads as a floating blob, not as a lit cell of the globe.
+    const dot = radius * 1.7;
     const core = light ? [185, 28, 28] : [248, 113, 113];
     const ring = light ? [255, 255, 255] : [69, 10, 10];
 
-    MARKERS.forEach((marker) => {
-        const [lat, lon] = markerSpot(marker, time);
-        const phi = (lat * Math.PI) / 180;
-        const lambda = (lon * Math.PI) / 180;
-        const [x, y, depth] = project(
-            Math.cos(phi) * Math.sin(lambda),
-            Math.sin(phi),
-            Math.cos(phi) * Math.cos(lambda),
-            spin,
-            scale,
-        );
+    ROUTES.forEach((alertRoute) => {
+        const samples = alertRoute.points.map((point) => {
+            const [x, y, depth] = project(...point, spin, scale);
+
+            return { x, y, depth };
+        });
+
+        ctx.strokeStyle = rgba(core, 0.16);
+        ctx.lineWidth = Math.max(0.5, size * 0.0009);
+        ctx.beginPath();
+        let drawing = false;
+
+        samples.forEach((sample) => {
+            if (sample.depth > 0.02) {
+                if (drawing) ctx.lineTo(sample.x, sample.y);
+                else ctx.moveTo(sample.x, sample.y);
+            }
+            drawing = sample.depth > 0.02;
+        });
+
+        ctx.stroke();
+
+        // Both endpoints: the hazard sites the alert runs between.
+        samples.forEach((site, index) => {
+            if (index !== 0 && index !== samples.length - 1) return;
+            if (site.depth <= 0.02) return;
+
+            ctx.fillStyle = rgba(core, Math.min(1, site.depth) * 0.7);
+            ctx.beginPath();
+            ctx.arc(site.x, site.y, dot * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        const [x, y, depth] = project(...routeSpot(alertRoute, time), spin, scale);
 
         if (depth <= 0.04) return;
 
         const fade = Math.min(1, (depth - 0.04) / 0.2);
-        const pulse = 0.5 + 0.5 * Math.sin(time * 2.6 + marker.offset * 6.28);
-        const halo = dot * 3 * (1 + pulse * 0.55);
+        const pulse = 0.5 + 0.5 * Math.sin(time * 2.6 + alertRoute.offset * 6.28);
+        const halo = dot * 2.2 * (1 + pulse * 0.4);
         const glow = ctx.createRadialGradient(x, y, 0, x, y, halo);
-        glow.addColorStop(0, `rgba(${core.join(',')}, ${0.42 * fade})`);
-        glow.addColorStop(0.45, `rgba(${core.join(',')}, ${0.16 * fade})`);
+        glow.addColorStop(0, `rgba(${core.join(',')}, ${0.4 * fade})`);
+        glow.addColorStop(0.5, `rgba(${core.join(',')}, ${0.14 * fade})`);
         glow.addColorStop(1, `rgba(${core.join(',')}, 0)`);
         ctx.fillStyle = glow;
         ctx.beginPath();
         ctx.arc(x, y, halo, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = `rgba(${ring.join(',')}, ${0.85 * fade})`;
+        ctx.fillStyle = `rgba(${ring.join(',')}, ${0.8 * fade})`;
         ctx.beginPath();
-        ctx.arc(x, y, dot * 1.7, 0, Math.PI * 2);
+        ctx.arc(x, y, dot * 1.28, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = `rgba(${core.join(',')}, ${fade})`;
