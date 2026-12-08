@@ -1,34 +1,98 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Pemetaan Penanggulangan Bencana Nasional
 
-## About Laravel
+Command center bencana nasional: peta risiko 38 provinsi, prediksi antisipasi, jalur evakuasi gunung api, mitigasi, kesiapsiagaan, laporan warga, dan jumlah warga terdampak. Dibangun dengan **Laravel for Go**, Inertia + React/TypeScript, Tailwind, Leaflet, dan SQLite.
 
-Laravel for Go is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+## Fitur
 
-- [Simple, fast routing engine](https://laravel.com/go/docs/routing).
-- Expressive [request validation](https://laravel.com/go/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/go/docs/session) and [cache](https://laravel.com/go/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/go/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/go/docs/migrations).
-- [Robust background job processing](https://laravel.com/go/docs/queues).
-- [Concurrent task management](https://laravel.com/go/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/go/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/go/docs/broadcasting).
-- Modern full-stack frontend integration with [Inertia](https://laravel.com/go/docs/inertia).
+- **Prediksi risiko** untuk letusan gunung api, tanah longsor, kebakaran, banjir, dan bencana lain. Mesin risiko menghasilkan skor, tingkat keyakinan, faktor pembobot, serta solusi dan rencana aksi.
+- **Peta nasional** choropleth indeks risiko, sebaran gunung api, jalur evakuasi, shelter, prediksi aktif, dan laporan warga.
+- **Jalur evakuasi** per gunung api: koridor menuju shelter, estimasi jarak/waktu, radius KRB, dan kapasitas pengungsian.
+- **Mitigasi** struktural dan non-struktural, anggaran, progres, instansi pelaksana, dan program per daerah.
+- **Kesiapsiagaan** pada siklus pra / saat / pasca bencana.
+- **Dampak** per kejadian: warga terdampak, pengungsi, korban, kerusakan, dan kapasitas shelter.
+- **Laporan warga** PetaBencana.id dan **gempa BMKG** (terkini, dirasakan, signifikan) dengan tautan verifikasi resmi.
+- **Akses berbasis peran**: seluruh halaman dan API peta hanya untuk pengguna yang masuk. `user` bersifat baca-saja, `admin` mengelola pengguna biasa dan menjalankan sinkronisasi/prediksi, `super_admin` mengelola semua akun.
+- **Mode terang dan gelap** dengan preferensi tersimpan per perangkat; peta memakai basemap Esri Light/Dark sesuai tema.
+- API JSON `GET /api/peta` untuk integrasi peta (sesi login diperlukan).
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Sumber data
 
-## Learning Laravel
+- [BMKG](https://www.bmkg.go.id/) — feed gempa publik (`DataMKG/TEWS`).
+- [PetaBencana.id](https://petabencana.id/map/) — [API laporan warga](https://docs.petabencana.id/general).
+- Data gunung api, jalur evakuasi, shelter, dampak, dan program mitigasi merupakan **data demonstrasi** yang di-seed; verifikasi operasional tetap mengacu pada BMKG, BNPB, PVMBG, dan pemerintah daerah.
 
-Laravel for Go has extensive and thorough [documentation](https://laravel.com/go/docs), making it a breeze to get started with the framework. If you're new to Laravel for Go, start with the [installation guide](https://laravel.com/go/docs/installation).
+## Menjalankan
 
-## Code of Conduct
+Prasyarat: Go 1.27+, Node.js 22.18+/24.11+, Git.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+go run . migrate --seed        # buat database + data nasional
+npm install && npm run build   # aset frontend
+go run . serve                 # http://127.0.0.1:8000
+```
 
-## Security Vulnerabilities
+Pengembangan:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+npm run dev                    # server Go + queue + Vite
+```
 
-## License
+Sinkronisasi manual:
 
-Laravel for Go is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+go run . bmkg:sync
+go run . petabencana:sync
+go run . predict:run
+```
+
+Penjadwalan otomatis: BMKG dan PetaBencana tiap 15 menit, prediksi tiap jam (`commands/schedule.go`). Jalankan `go run . schedule:work` agar jadwal aktif.
+
+## Akun
+
+Belum ada akun setelah seeding. Buat super admin pertama:
+
+```bash
+go run . user:create --name "Super Admin" --email admin@contoh.id --role super_admin
+```
+
+Kata sandi ditanyakan secara interaktif (minimal 8 karakter) atau lewat `--password`. Akun `user` dan `admin` selanjutnya dapat dibuat dari halaman **Administrasi → Manajemen Pengguna**.
+
+| Peran | Akses |
+| --- | --- |
+| `user` | Melihat seluruh dashboard, peta, prediksi, mitigasi, kesiapsiagaan, dampak, BMKG, dan laporan. |
+| `admin` | Tambahan: sinkronisasi BMKG/PetaBencana, hitung ulang prediksi, kelola akun `user`. |
+| `super_admin` | Tambahan: kelola seluruh akun dan peran. |
+
+## Deployment
+
+- URL: <https://ppbn.pusdatagegana.my.id>
+- DNS: `ppbn.pusdatagegana.my.id A 103.52.212.196` pada zona `pusdatagegana.my.id`.
+- Aplikasi: `/opt/pemetaan-bencana`, service systemd `pemetaan-bencana` (web) dan `pemetaan-bencana-scheduler` (penjadwalan).
+- Nginx: `/etc/nginx/sites-available/ppbn.pusdatagegana.my.id.conf`, TLS Let's Encrypt (renewal otomatis).
+
+Setelah mengubah kode, deploy ulang:
+
+```bash
+rsync -a --delete --exclude node_modules --exclude .git --exclude .env --exclude 'storage/' /tmp/pemetaan-bencana/ /opt/pemetaan-bencana/
+cd /opt/pemetaan-bencana && go build -o bin/pemetaan .
+runuser -u www-data -- ./bin/pemetaan migrate --force
+systemctl restart pemetaan-bencana pemetaan-bencana-scheduler
+```
+
+## Pemeriksaan
+
+```bash
+go vet ./...
+go test ./...
+npm run check
+npm run types:check
+npm run build
+```
+
+## Struktur
+
+- `handlers/` — halaman dan aksi per domain (dashboard, peta, prediksi, gunung, bencana, dampak, mitigasi, kesiapsiagaan, BMKG, laporan).
+- `risk/` — mesin prediksi risiko dan generator solusi.
+- `bmkg/`, `petabencana/` — klien feed resmi dan sinkronisasi.
+- `models/` + `database/migrations/` — skema provinsi, gunung api, shelter, jalur evakuasi, bencana, prediksi, solusi, mitigasi, kesiapsiagaan, laporan, gempa.
+- `resources/js/pages/` — halaman Inertia React; `resources/js/components/MapCanvas.tsx` — peta Leaflet.
