@@ -106,7 +106,7 @@ export default function Dashboard({
                     </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     <StatCard
                         label="Warga terdampak"
                         value={formatNumber(summary.affected_population)}
@@ -152,6 +152,22 @@ export default function Dashboard({
                         footnote="Rata-rata indikator pra bencana"
                     />
                 </div>
+
+                <SectionCard
+                    title="Peta risiko nasional"
+                    eyebrow="Choropleth indeks risiko · sebaran gunung api & kejadian"
+                    action={
+                        <Link
+                            href="/peta"
+                            className="flex items-center gap-1 text-[11px] font-medium text-signal hover:underline"
+                        >
+                            Peta lengkap <ArrowUpRight className="h-3 w-3" />
+                        </Link>
+                    }
+                    bodyClassName="p-2"
+                >
+                    <MapCanvas data={map} height={480} minimal />
+                </SectionCard>
 
                 <div className="grid items-start gap-4 xl:grid-cols-3">
                     <SectionCard
@@ -235,22 +251,6 @@ export default function Dashboard({
                         </SectionCard>
                     </div>
                 </div>
-
-                <SectionCard
-                    title="Peta risiko nasional"
-                    eyebrow="Choropleth indeks risiko · sebaran gunung api & kejadian"
-                    action={
-                        <Link
-                            href="/peta"
-                            className="flex items-center gap-1 text-[11px] font-medium text-signal hover:underline"
-                        >
-                            Peta lengkap <ArrowUpRight className="h-3 w-3" />
-                        </Link>
-                    }
-                    bodyClassName="p-2"
-                >
-                    <MapCanvas data={map} height={480} minimal />
-                </SectionCard>
 
                 <div className="grid gap-4 xl:grid-cols-3">
                     <SectionCard
