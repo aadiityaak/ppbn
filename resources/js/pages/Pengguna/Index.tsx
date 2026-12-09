@@ -125,7 +125,7 @@ export default function PenggunaIndex({ users, roles, counts, total, current, is
                             <button
                                 type="submit"
                                 disabled={form.processing}
-                                className="flex w-full items-center justify-center gap-2 rounded-md bg-ember px-3 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                                className="flex w-full items-center justify-center gap-2 rounded-md bg-[linear-gradient(90deg,#2f9dff,#2563eb)] px-3 py-2 text-xs font-semibold text-white shadow-[0_12px_30px_-14px_rgba(47,157,255,0.7)] hover:opacity-90 disabled:opacity-50"
                             >
                                 <UserPlus className="h-3.5 w-3.5" />
                                 {form.processing ? 'Menyimpan…' : 'Buat akun'}

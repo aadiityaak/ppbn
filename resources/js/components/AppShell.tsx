@@ -292,7 +292,7 @@ export default function AppShell({ title, eyebrow = 'National Disaster Command',
                                             href={item.href}
                                             onClick={() => setMobileOpen(false)}
                                             className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${
-                                                isActive(item.href) ? 'bg-ember/10 text-ice' : 'text-mist'
+                                                isActive(item.href) ? 'bg-signal/10 text-ice' : 'text-mist'
                                             }`}
                                         >
                                             <item.icon className="h-4 w-4" />

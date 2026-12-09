@@ -46,9 +46,9 @@ export default function PrediksiIndex({ predictions, types, filters, byLevel, to
                         type="button"
                         onClick={run}
                         disabled={form.processing}
-                        className="flex items-center gap-1.5 rounded-md border border-ember/40 bg-ember/10 px-3 py-1.5 text-xs font-medium text-ice transition-colors hover:bg-ember/20 disabled:opacity-50"
+                        className="flex items-center gap-1.5 rounded-md border border-signal/40 bg-signal/10 px-3 py-1.5 text-xs font-medium text-ice transition-colors hover:bg-signal/20 disabled:opacity-50"
                     >
-                        <RefreshCw className={`h-3.5 w-3.5 text-ember ${form.processing ? 'animate-spin' : ''}`} />
+                        <RefreshCw className={`h-3.5 w-3.5 text-signal ${form.processing ? 'animate-spin' : ''}`} />
                         {form.processing ? 'Menghitung…' : 'Hitung ulang'}
                     </button>
                 ) : undefined
