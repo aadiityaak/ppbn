@@ -75,9 +75,9 @@ export default function Dashboard({
                 auth.can.operate ? (
                     <Link
                         href="/prediksi"
-                        className="hidden items-center gap-1.5 rounded-md border border-ember/40 bg-ember/10 px-3 py-1.5 text-xs font-medium text-ice transition-colors hover:bg-ember/20 sm:flex"
+                        className="hidden items-center gap-1.5 rounded-md border border-signal/40 bg-signal/10 px-3 py-1.5 text-xs font-medium text-ice transition-colors hover:bg-signal/20 sm:flex"
                     >
-                        <Activity className="h-3.5 w-3.5 text-ember" />
+                        <Activity className="h-3.5 w-3.5 text-signal" />
                         Jalankan analisis
                     </Link>
                 ) : undefined
@@ -85,7 +85,7 @@ export default function Dashboard({
         >
             <div className="space-y-5">
                 {summary.high_risk > 0 && (
-                    <div className="flex flex-col gap-2 rounded-xl border border-alert/30 bg-alert/[0.07] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-2 rounded-xl border border-alert/30 bg-[linear-gradient(90deg,rgba(255,93,115,0.12),rgba(255,93,115,0.02))] px-4 py-3 shadow-[0_20px_60px_-46px_rgba(255,93,115,0.9)] sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-start gap-2.5">
                             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-alert" />
                             <p className="text-xs leading-relaxed text-ice">
@@ -153,7 +153,7 @@ export default function Dashboard({
                     />
                 </div>
 
-                <div className="grid gap-4 xl:grid-cols-3">
+                <div className="grid items-start gap-4 xl:grid-cols-3">
                     <SectionCard
                         className="xl:col-span-2"
                         title="Prioritas prediksi nasional"
@@ -161,7 +161,7 @@ export default function Dashboard({
                         action={
                             <Link
                                 href="/prediksi"
-                                className="flex items-center gap-1 text-[11px] font-medium text-ember hover:underline"
+                                className="flex items-center gap-1 text-[11px] font-medium text-signal hover:underline"
                             >
                                 Semua prediksi <ArrowRight className="h-3 w-3" />
                             </Link>
@@ -192,7 +192,7 @@ export default function Dashboard({
                             {quakes.length === 0 && <p className="p-4 text-xs text-mist">Menunggu data BMKG.</p>}
                             {quakes.slice(0, 4).map((quake) => (
                                 <div key={quake.id} className="flex items-start gap-3 px-4 py-2.5">
-                                    <span className="data flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-abyss text-xs font-semibold text-ember">
+                                    <span className="data flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-ember/25 bg-ember/[0.08] text-xs font-semibold text-ember">
                                         {quake.magnitude.toFixed(1)}
                                     </span>
                                     <div className="min-w-0">
@@ -242,7 +242,7 @@ export default function Dashboard({
                     action={
                         <Link
                             href="/peta"
-                            className="flex items-center gap-1 text-[11px] font-medium text-ember hover:underline"
+                            className="flex items-center gap-1 text-[11px] font-medium text-signal hover:underline"
                         >
                             Peta lengkap <ArrowUpRight className="h-3 w-3" />
                         </Link>

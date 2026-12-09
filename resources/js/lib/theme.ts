@@ -21,6 +21,12 @@ export function getTheme(): Theme {
     return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 }
 
+function applyThemeColor(theme: Theme): void {
+    document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute('content', theme === 'light' ? '#eef3fa' : '#070f1f');
+}
+
 export function setTheme(theme: Theme): void {
     if (typeof document === 'undefined') {
         return;
@@ -28,16 +34,13 @@ export function setTheme(theme: Theme): void {
 
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
+    applyThemeColor(theme);
 
     try {
         window.localStorage.setItem(STORAGE_KEY, theme);
     } catch {
         // Storage may be unavailable in private browsing.
     }
-
-    document
-        .querySelector('meta[name="theme-color"]')
-        ?.setAttribute('content', theme === 'light' ? '#eef2f7' : '#05080e');
 
     listeners.forEach((listener) => listener());
 }
@@ -48,6 +51,7 @@ export function initTheme(): void {
     }
 
     if (document.documentElement.dataset.theme) {
+        applyThemeColor(getTheme());
         return;
     }
 

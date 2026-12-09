@@ -43,7 +43,7 @@ export default function Login() {
                             />
                             <div>
                                 <p className="text-sm font-semibold tracking-tight text-ice">Pemetaan Bencana</p>
-                                <p className="eyebrow text-[9px] text-ember/80">Nasional · Indonesia</p>
+                                <p className="eyebrow text-[9px] text-signal/80">Nasional · Indonesia</p>
                             </div>
                         </div>
 
@@ -97,7 +97,7 @@ export default function Login() {
                                     type="checkbox"
                                     checked={form.data.remember}
                                     onChange={(event) => form.setData('remember', event.target.checked)}
-                                    className="h-3.5 w-3.5 rounded border-line bg-abyss accent-ember"
+                                    className="h-3.5 w-3.5 rounded border-line bg-abyss accent-signal"
                                 />
                                 Ingat saya di perangkat ini
                             </label>
@@ -105,7 +105,7 @@ export default function Login() {
                             <button
                                 type="submit"
                                 disabled={form.processing}
-                                className="flex w-full items-center justify-center gap-2 rounded-md bg-ember px-3 py-2.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                                className="flex w-full items-center justify-center gap-2 rounded-md bg-[linear-gradient(90deg,#2f9dff,#2563eb)] px-3 py-2.5 text-xs font-semibold text-white shadow-[0_12px_30px_-12px_rgba(47,157,255,0.7)] transition-opacity hover:opacity-90 disabled:opacity-50"
                             >
                                 {form.processing ? 'Memeriksa…' : 'Masuk'}
                                 {!form.processing && <ArrowRight className="h-3.5 w-3.5" />}

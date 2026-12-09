@@ -123,13 +123,13 @@ export default function AppShell({ title, eyebrow = 'National Disaster Command',
             <Head title={`${title} — Pemetaan Penanggulangan Bencana Nasional`} />
 
             <div className="flex min-h-screen">
-                <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-line/70 bg-panel/70 backdrop-blur-lg lg:flex">
+                <aside className="app-sidebar fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-line/60 backdrop-blur-xl lg:flex">
                     <Brand />
 
                     <nav className="flex-1 space-y-6 overflow-y-auto px-4 py-5">
                         {navSections.map((section) => (
                             <div key={section.label}>
-                                <p className="eyebrow px-3 pb-2">{section.label}</p>
+                                <p className="eyebrow px-3 pb-2 text-mist/60">{section.label}</p>
                                 <ul className="space-y-0.5">
                                     {section.items.map((item) => {
                                         const active = isActive(item.href);
@@ -138,18 +138,20 @@ export default function AppShell({ title, eyebrow = 'National Disaster Command',
                                             <li key={item.href}>
                                                 <Link
                                                     href={item.href}
-                                                    className={`group flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] transition-colors ${
+                                                    className={`group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] transition-colors ${
                                                         active
-                                                            ? 'bg-ember/10 text-ice'
-                                                            : 'text-mist hover:bg-white/[0.03] hover:text-ice'
+                                                            ? 'bg-signal/10 text-ice shadow-[inset_2px_0_0_var(--color-signal)]'
+                                                            : 'text-mist hover:bg-signal/[0.06] hover:text-ice'
                                                     }`}
                                                 >
                                                     <item.icon
-                                                        className={`h-4 w-4 shrink-0 ${active ? 'text-ember' : 'text-mist/80 group-hover:text-ice'}`}
+                                                        className={`h-4 w-4 shrink-0 ${active ? 'text-signal' : 'text-mist/80 group-hover:text-ice'}`}
                                                         strokeWidth={1.9}
                                                     />
                                                     <span className="flex-1 font-medium">{item.label}</span>
-                                                    {active && <span className="h-1.5 w-1.5 rounded-full bg-ember" />}
+                                                    {active && (
+                                                        <span className="h-1.5 w-1.5 rounded-full bg-signal shadow-[0_0_8px_var(--color-signal)]" />
+                                                    )}
                                                 </Link>
                                             </li>
                                         );
@@ -160,7 +162,7 @@ export default function AppShell({ title, eyebrow = 'National Disaster Command',
                     </nav>
 
                     <div className="border-t border-line/70 p-4">
-                        <div className="rounded-lg border border-line/70 bg-abyss/60 p-3">
+                        <div className="rounded-lg border border-signal/15 bg-signal/[0.04] p-3">
                             <div className="flex items-center gap-2">
                                 <span className="live-dot" />
                                 <span className="text-[11px] font-semibold tracking-wide text-ice">SISTEM AKTIF</span>
@@ -174,7 +176,7 @@ export default function AppShell({ title, eyebrow = 'National Disaster Command',
                 </aside>
 
                 <div className="flex min-w-0 flex-1 flex-col lg:pl-[264px]">
-                    <header className="sticky top-0 z-30 border-b border-line/60 bg-abyss/80 backdrop-blur-md">
+                    <header className="app-header sticky top-0 z-30 border-b border-line/60 shadow-[0_12px_40px_-32px_rgba(0,0,0,0.95)] backdrop-blur-xl">
                         <div className="flex items-center gap-3 px-4 py-3 sm:px-6">
                             <button
                                 type="button"
@@ -192,7 +194,7 @@ export default function AppShell({ title, eyebrow = 'National Disaster Command',
                                 </h1>
                             </div>
 
-                            <div className="hidden items-center gap-2 rounded-md border border-line/80 bg-panel/70 px-3 py-1.5 xl:flex">
+                            <div className="hidden items-center gap-2 rounded-md border border-signal/20 bg-signal/[0.05] px-3 py-1.5 xl:flex">
                                 <span className="live-dot" />
                                 <span className="data text-xs text-ice">{clockLabel}</span>
                                 <span className="text-[10px] font-medium text-mist">WIB</span>
@@ -201,8 +203,8 @@ export default function AppShell({ title, eyebrow = 'National Disaster Command',
                             <ThemeToggle />
 
                             {user && (
-                                <div className="hidden items-center gap-2 rounded-md border border-line/80 bg-panel/70 py-1 pr-2 pl-1.5 md:flex">
-                                    <span className="grid h-6 w-6 place-items-center rounded bg-ember/15 text-[9px] font-semibold text-ember">
+                                <div className="hidden items-center gap-2 rounded-md border border-line/70 bg-panel/60 py-1 pr-2 pl-1.5 md:flex">
+                                    <span className="grid h-6 w-6 place-items-center rounded bg-signal/15 text-[9px] font-semibold text-signal">
                                         {initials}
                                     </span>
                                     <div className="min-w-0">
@@ -239,7 +241,7 @@ export default function AppShell({ title, eyebrow = 'National Disaster Command',
                             {actions}
                         </div>
                         {subtitle && (
-                            <div className="border-t border-line/40 px-4 py-2 text-xs text-mist sm:px-6">
+                            <div className="border-t border-line/40 bg-white/[0.015] px-4 py-2 text-xs text-mist sm:px-6">
                                 {subtitle}
                             </div>
                         )}
@@ -269,7 +271,7 @@ export default function AppShell({ title, eyebrow = 'National Disaster Command',
                         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
                         onClick={() => setMobileOpen(false)}
                     />
-                    <div className="absolute inset-y-0 left-0 flex w-[300px] flex-col border-r border-line bg-panel">
+                    <div className="app-sidebar absolute inset-y-0 left-0 flex w-[300px] flex-col border-r border-line/70">
                         <div className="flex items-center justify-between pr-3">
                             <Brand />
                             <button
@@ -304,7 +306,7 @@ export default function AppShell({ title, eyebrow = 'National Disaster Command',
                         {user && (
                             <div className="border-t border-line p-4">
                                 <div className="flex items-center gap-2 pb-3">
-                                    <span className="grid h-8 w-8 place-items-center rounded bg-ember/15 text-[10px] font-semibold text-ember">
+                                    <span className="grid h-8 w-8 place-items-center rounded bg-signal/15 text-[10px] font-semibold text-signal">
                                         {initials}
                                     </span>
                                     <div className="min-w-0 flex-1">
@@ -330,7 +332,7 @@ export default function AppShell({ title, eyebrow = 'National Disaster Command',
 
             {toast && (
                 <div className="fixed right-4 bottom-4 z-[60] w-[min(380px,calc(100vw-2rem))]">
-                    <div className="flex items-start gap-3 rounded-xl border border-signal/30 bg-panel-2/95 p-4 shadow-2xl shadow-black/50 backdrop-blur">
+                    <div className="flex items-start gap-3 rounded-xl border border-signal/40 bg-panel-2/95 p-4 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.9),0_0_40px_-24px_rgba(63,195,255,0.8)] backdrop-blur">
                         <Activity className="mt-0.5 h-4 w-4 shrink-0 text-signal" />
                         <p className="text-xs leading-relaxed text-ice">{toast}</p>
                         <button
@@ -350,19 +352,21 @@ export default function AppShell({ title, eyebrow = 'National Disaster Command',
 
 function Brand() {
     return (
-        <Link href="/" className="flex items-center gap-3 border-b border-line/70 px-5 py-5">
-            <img
-                src="/bnpb.png"
-                alt="Badan Nasional Penanggulangan Bencana"
-                className="h-10 w-10 shrink-0 object-contain"
-                width={40}
-                height={40}
-            />
+        <Link href="/" className="flex items-center gap-3 border-b border-line/60 px-5 py-5">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-signal/25 bg-signal/[0.07] shadow-[0_0_28px_-12px_rgba(63,195,255,0.9)]">
+                <img
+                    src="/bnpb.png"
+                    alt="Badan Nasional Penanggulangan Bencana"
+                    className="h-8 w-8 object-contain"
+                    width={32}
+                    height={32}
+                />
+            </span>
             <span className="min-w-0">
-                <span className="block text-[13px] leading-tight font-semibold tracking-tight text-ice">
+                <span className="block text-[13px] leading-tight font-semibold tracking-[0.1em] text-ice uppercase">
                     Pemetaan Bencana
                 </span>
-                <span className="eyebrow block pt-0.5 text-[9px] text-ember/80">Nasional · Indonesia</span>
+                <span className="eyebrow block pt-1 text-[9px] text-signal/80">Nasional · Indonesia</span>
             </span>
         </Link>
     );
